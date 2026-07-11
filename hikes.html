@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&amp;family=Instrument+Serif:ital@0;1&amp;family=Plus+Jakarta+Sans:wght@300;400;500;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  html,body{margin:0;padding:0;background:#e7d9b9;}
+  *{box-sizing:border-box;}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes panelUp{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes softIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  /* leaflet vintage grade */
+  .leaflet-tile-pane{filter:sepia(.55) saturate(.66) contrast(1.05) brightness(1.04) hue-rotate(-8deg);}
+  .leaflet-container{background:#ddcba0 !important;font-family:'JetBrains Mono',monospace;}
+  .leaflet-control-attribution{background:rgba(241,231,205,.82) !important;color:#6f5c3c !important;font-size:9px !important;font-family:'JetBrains Mono',monospace;}
+  .leaflet-control-attribution a{color:#9c3b27 !important;}
+  .leaflet-bar a{background:#f1e7cd !important;color:#3b2d1a !important;border-color:#c3ad7e !important;}
+  .leaflet-bar a:hover{background:#e7d9b9 !important;}
+  .hpin{transition:transform .18s ease;cursor:pointer;}
+  .hpin:hover{transform:scale(1.16);z-index:1000;}
+  @media (prefers-reduced-motion: reduce){*{animation-duration:.001ms !important}}
+</style>
+</helmet>
+
+<div ref="{{ rootRef }}" style="position:relative;min-height:100vh;background:radial-gradient(120% 90% at 50% 0%,#efe2c4 0%,#e7d9b9 46%,#d9c79e 100%);color:#3b2d1a;font-family:'Plus Jakarta Sans',system-ui,sans-serif;overflow-x:hidden;">
+
+  <!-- nav -->
+  <nav style="position:relative;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:26px clamp(22px,5vw,60px);">
+    <div style="display:flex;align-items:center;gap:11px;color:#3b2d1a;">
+      <span style="display:inline-block;width:9px;height:9px;background:#9c3b27;transform:rotate(45deg);"></span>
+      <span style="font-family:'IM Fell English',serif;font-size:15px;letter-spacing:.16em;text-transform:uppercase;">Peyson Smith</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:clamp(16px,2.4vw,34px);">
+      <a href="index.html" style="color:#6f5c3c;font-size:14px;letter-spacing:.04em;text-decoration:none;" style-hover="color:#3b2d1a;">Home</a>
+      <a href="#" style="color:#3b2d1a;font-size:14px;letter-spacing:.04em;text-decoration:none;font-weight:600;padding-bottom:3px;border-bottom:1.5px solid #9c3b27;">Hikes</a>
+      <a href="music.html" style="color:#6f5c3c;font-size:14px;letter-spacing:.04em;text-decoration:none;" style-hover="color:#3b2d1a;">Music</a>
+      <a href="movies-tv.html" style="color:#6f5c3c;font-size:14px;letter-spacing:.04em;text-decoration:none;" style-hover="color:#3b2d1a;">Movies &amp; TV</a>
+      <a href="projects.html" style="color:#6f5c3c;font-size:14px;letter-spacing:.04em;text-decoration:none;" style-hover="color:#3b2d1a;">Projects</a>
+    </div>
+  </nav>
+
+  <!-- header -->
+  <header style="position:relative;z-index:20;max-width:1180px;margin:0 auto;padding:30px clamp(22px,5vw,60px) 6px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:28px;">
+    <div style="max-width:640px;">
+      <div style="font-family:'IM Fell English',serif;font-style:italic;font-size:16px;letter-spacing:.06em;color:#9c3b27;margin-bottom:6px;">Field Log №.2 — on foot</div>
+      <h1 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(56px,9vw,108px);line-height:.92;color:#3b2d1a;">The Trail Log</h1>
+      <p style="margin:14px 0 0;font-size:15.5px;line-height:1.6;color:#5a4a32;max-width:520px;">Every recorded trail I have hiked and climbed since 2020</p>
+      <div style="margin-top:16px;font-family:'JetBrains Mono',monospace;font-size:12.5px;letter-spacing:.04em;color:#6f5c3c;">{{ totalMiles }}+ MILES · {{ count }} TRAILS · 2020–2026</div>
+    </div>
+    <!-- compass -->
+    <svg viewBox="0 0 88 88" width="84" height="84" style="flex:0 0 auto;opacity:.9;">
+      <circle cx="44" cy="44" r="41" fill="none" stroke="#9c3b27" stroke-width="1"></circle>
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#b9a173" stroke-width="1" stroke-dasharray="2 4"></circle>
+      <polygon points="44,6 52,40 44,44 36,40" fill="#9c3b27"></polygon>
+      <polygon points="44,82 52,48 44,44 36,48" fill="#6f5c3c"></polygon>
+      <polygon points="6,44 40,36 44,44 40,52" fill="#6f5c3c"></polygon>
+      <polygon points="82,44 48,36 44,44 48,52" fill="#6f5c3c"></polygon>
+      <text x="44" y="20" text-anchor="middle" font-family="IM Fell English, serif" font-size="11" fill="#3b2d1a">N</text>
+    </svg>
+  </header>
+
+  <!-- view toggle -->
+  <div style="position:relative;z-index:20;max-width:1180px;margin:18px auto 0;padding:0 clamp(22px,5vw,60px);display:flex;align-items:center;gap:14px;">
+    <div style="display:inline-flex;border:1.5px solid #9c3b27;border-radius:2px;overflow:hidden;background:#f1e7cd;box-shadow:0 2px 0 rgba(156,59,39,.25);">
+      <button onClick="{{ setTimeline }}" style="appearance:none;border:none;cursor:pointer;font-family:'IM Fell English',serif;font-size:16px;letter-spacing:.04em;padding:10px 26px;background:{{ tlBg }};color:{{ tlColor }};">Timeline</button>
+      <button onClick="{{ setMap }}" style="appearance:none;border:none;cursor:pointer;font-family:'IM Fell English',serif;font-size:16px;letter-spacing:.04em;padding:10px 26px;background:{{ mapBg }};color:{{ mapColor }};border-left:1.5px solid #9c3b27;">Map</button>
+    </div>
+    <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#8a7350;letter-spacing:.04em;">{{ viewHint }}</span>
+  </div>
+
+  <!-- TIMELINE VIEW -->
+  <sc-if value="{{ isTimeline }}" hint-placeholder-val="{{ true }}">
+  <section style="position:relative;z-index:10;max-width:1040px;margin:30px auto 0;padding:0 clamp(20px,5vw,44px) 120px;">
+    <div style="position:absolute;left:calc(clamp(20px,5vw,44px) + 32px);top:8px;bottom:90px;width:0;border-left:2px dashed rgba(156,59,39,.4);z-index:0;"></div>
+    <sc-for list="{{ timelineGroups }}" as="grp" hint-placeholder-count="4">
+      <div style="position:relative;z-index:1;">
+        <div style="display:flex;align-items:center;gap:18px;margin:34px 0 20px;">
+          <div style="flex:0 0 64px;display:flex;justify-content:center;">
+            <span style="display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:34px;padding:0 8px;background:#9c3b27;color:#f3e7cc;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:15px;border-radius:2px;box-shadow:0 2px 0 rgba(60,30,16,.3);">{{ grp.year }}</span>
+          </div>
+          <span style="font-family:'IM Fell English',serif;font-style:italic;font-size:16px;color:#6f5c3c;">{{ grp.yearLabel }}</span>
+        </div>
+        <sc-for list="{{ grp.hikes }}" as="h" hint-placeholder-count="2">
+          <div data-reveal="1" onClick="{{ h.open }}" style="display:flex;gap:18px;margin-bottom:18px;opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1);cursor:pointer;">
+            <div style="flex:0 0 64px;display:flex;justify-content:center;padding-top:10px;">
+              <span style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#f6ecd2,#e4d3ad);border:2px solid #9c3b27;color:#3b2d1a;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;box-shadow:0 2px 5px rgba(60,40,20,.28);">{{ h.num }}</span>
+            </div>
+            <div style="flex:1;background:#f1e7cd;border:1px solid #cdba90;border-radius:3px;padding:16px 20px;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 3px 10px rgba(80,60,30,.08);transition:transform .2s ease,box-shadow .2s ease;" style-hover="transform:translateY(-2px);box-shadow:0 8px 20px rgba(80,60,30,.16);">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;">
+                <div>
+                  <h3 style="margin:0;font-family:'IM Fell English',serif;font-size:23px;line-height:1.12;color:#3b2d1a;">{{ h.name }}</h3>
+                  <div style="margin-top:3px;font-size:13px;color:#7a6442;letter-spacing:.01em;">{{ h.loc }}</div>
+                </div>
+                <svg viewBox="0 0 120 34" width="120" height="34" style="flex:0 0 auto;opacity:.8;">
+                  <line x1="2" y1="31" x2="118" y2="31" stroke="#c3ad7e" stroke-width="1"></line>
+                  <polyline points="{{ h.profileMini }}" fill="none" stroke="#9c3b27" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></polyline>
+                </svg>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:12px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#6f5c3c;">
+                <span>{{ h.dates }}</span>
+                <span style="color:#c3ad7e;">|</span>
+                <span style="color:#9c3b27;font-weight:600;">{{ h.milesLabel }}</span>
+                <span style="color:#c3ad7e;">|</span>
+                <span style="white-space:nowrap;">▲ {{ h.elevLabel }}</span>
+                <span style="margin-left:auto;display:inline-flex;align-items:center;padding:3px 10px;border:1px solid #4d6b62;border-radius:999px;color:#3f5a52;font-family:'IM Fell English',serif;font-size:12.5px;letter-spacing:.03em;white-space:nowrap;">{{ h.terrain }}</span>
+              </div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-for>
+    <div style="display:flex;gap:18px;margin-top:8px;">
+      <div style="flex:0 0 64px;display:flex;justify-content:center;"><span style="display:inline-block;width:13px;height:13px;background:#9c3b27;transform:rotate(45deg);margin-top:2px;"></span></div>
+      <div style="font-family:'IM Fell English',serif;font-style:italic;color:#8a7350;font-size:15px;padding-top:0;">…to be continued.</div>
+    </div>
+  </section>
+  </sc-if>
+
+  <!-- MAP VIEW -->
+  <sc-if value="{{ isMap }}" hint-placeholder-val="{{ false }}">
+  <section style="position:relative;z-index:10;max-width:1300px;margin:26px auto 0;padding:0 clamp(16px,4vw,44px) 70px;">
+    <div style="position:relative;border:2px solid #9c3b27;border-radius:3px;padding:8px;background:#f1e7cd;box-shadow:0 6px 26px rgba(80,55,25,.18);">
+      <div style="position:relative;border:1px solid #c3ad7e;border-radius:2px;overflow:hidden;">
+        <div id="hikemap" style="width:100%;height:74vh;min-height:480px;"></div>
+        <!-- legend -->
+        <div style="position:absolute;left:14px;bottom:24px;z-index:500;background:rgba(241,231,205,.94);border:1px solid #9c3b27;border-radius:2px;padding:11px 14px;box-shadow:0 3px 10px rgba(80,55,25,.25);">
+          <div style="font-family:'IM Fell English',serif;font-size:14px;color:#3b2d1a;margin-bottom:6px;letter-spacing:.04em;">Legend</div>
+          <div style="display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#6f5c3c;">
+            <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#f6ecd2,#e4d3ad);border:1.5px solid #9c3b27;font-size:9px;color:#3b2d1a;">№</span>
+            <span>trail — tap to open</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:12px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#8a7350;text-align:center;letter-spacing:.04em;">Drag to pan · scroll to zoom · {{ count }} pins plotted at real coordinates</div>
+  </section>
+  </sc-if>
+
+  <!-- DETAIL PANEL -->
+  <sc-if value="{{ hasSelected }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;">
+    <div onClick="{{ close }}" style="position:absolute;inset:0;background:rgba(34,22,10,.5);animation:fadeIn .3s ease both;"></div>
+    <div style="position:relative;width:min(960px,96%);max-height:90vh;overflow:auto;background:linear-gradient(180deg,#f4ead0,#eaddbe);border:2px solid #9c3b27;border-bottom:none;border-radius:6px 6px 0 0;box-shadow:0 -10px 40px rgba(40,25,10,.35);animation:panelUp .5s cubic-bezier(.2,.7,.2,1) both;">
+      <div style="padding:26px clamp(20px,4vw,40px) 40px;">
+        <button onClick="{{ close }}" style="position:absolute;top:16px;right:18px;appearance:none;border:1px solid #9c3b27;background:#f1e7cd;color:#9c3b27;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:17px;line-height:1;font-family:'JetBrains Mono',monospace;">✕</button>
+        <div style="display:flex;align-items:center;gap:14px;">
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#f6ecd2,#e4d3ad);border:2px solid #9c3b27;color:#3b2d1a;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:15px;">{{ selected.num }}</span>
+          <div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.1em;color:#9c3b27;text-transform:uppercase;">{{ selected.dates }}</div>
+            <h2 style="margin:2px 0 0;font-family:'IM Fell English',serif;font-size:clamp(28px,4vw,40px);line-height:1.05;color:#3b2d1a;">{{ selected.name }}</h2>
+          </div>
+        </div>
+        <div style="margin-top:6px;font-size:14px;color:#7a6442;padding-left:56px;">{{ selected.loc }}</div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:20px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#3b2d1a;border-top:1px solid #cdba90;border-bottom:1px solid #cdba90;padding:14px 0;">
+          <div><span style="color:#8a7350;font-size:10px;display:block;letter-spacing:.08em;">DISTANCE</span><span style="color:#9c3b27;font-weight:600;font-size:16px;">{{ selected.milesLabel }}</span></div>
+          <div><span style="color:#8a7350;font-size:10px;display:block;letter-spacing:.08em;">PEAK ELEV.</span><span style="font-weight:600;font-size:16px;">{{ selected.elevLabel }}</span></div>
+          <div><span style="color:#8a7350;font-size:10px;display:block;letter-spacing:.08em;">COORDS</span><span style="font-size:14px;">{{ selected.coords }}</span></div>
+          <div style="margin-left:auto;display:flex;align-items:center;"><span style="display:inline-flex;align-items:center;padding:5px 14px;border:1px solid #4d6b62;border-radius:999px;color:#3f5a52;font-family:'IM Fell English',serif;font-size:14px;white-space:nowrap;">{{ selected.terrain }}</span></div>
+        </div>
+
+        <p style="margin:18px 0 0;font-family:'IM Fell English',serif;font-style:italic;font-size:18px;line-height:1.5;color:#5a4a32;">“{{ selected.note }}”</p>
+
+        <!-- elevation profile -->
+        <div style="margin-top:22px;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;color:#8a7350;margin-bottom:8px;">ELEVATION PROFILE</div>
+          <div style="background:#f1e7cd;border:1px solid #cdba90;border-radius:3px;padding:14px 16px;">
+            <svg viewBox="0 0 480 128" width="100%" height="128" preserveAspectRatio="none" style="display:block;">
+              <line x1="0" y1="64" x2="480" y2="64" stroke="#dcc9a0" stroke-width="1" stroke-dasharray="3 5"></line>
+              <line x1="0" y1="124" x2="480" y2="124" stroke="#c3ad7e" stroke-width="1"></line>
+              <polyline points="{{ selected.profileArea }}" fill="rgba(156,59,39,.12)" stroke="none"></polyline>
+              <polyline points="{{ selected.profileBig }}" fill="none" stroke="#9c3b27" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></polyline>
+            </svg>
+          </div>
+        </div>
+
+        <!-- photos -->
+        <div style="margin-top:22px;">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+            <div style="{{ photo1Style }}"></div>
+            <div style="{{ photo2Style }}"></div>
+            <div style="{{ photo3Style }}"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- paper texture + vignette -->
+  <div style="position:fixed;inset:0;z-index:55;pointer-events:none;opacity:.5;mix-blend-mode:multiply;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E&quot;);"></div>
+  <div style="position:fixed;inset:0;z-index:54;pointer-events:none;background:radial-gradient(130% 110% at 50% 30%,transparent 55%,rgba(90,62,28,.28) 100%);"></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  rootRef = React.createRef();
+  state = { view: 'timeline', selected: null };
+  SHAPES = {
+    climb:  [0,.08,.2,.38,.62,.85,1],
+    canyon: [1,.78,.52,.28,.1,.03,.16],
+    summit: [0,.15,.32,.55,.8,1,.72,.42],
+    rolling:[.35,.55,.4,.66,.46,.7,.5,.6],
+    gentle: [0,.1,.22,.32,.4,.46,.5]
+  };
+
+  prof(shape, w, h) {
+    const a = this.SHAPES[shape] || this.SHAPES.climb;
+    const p = 4;
+    return a.map((v, i) => {
+      const x = p + (i / (a.length - 1)) * (w - 2 * p);
+      const y = (h - p) - v * (h - 2 * p);
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    }).join(' ');
+  }
+
+  PHOTO_EXT = {
+    'royal-lake': ['jpg', 'png', 'jpg'],
+    'grand-canyon': ['jpg', 'jpg', 'jpg'],
+    'rainier': ['png', 'jpg', 'jpg'],
+    'spade-lake': ['jpg', 'jpg', 'jpg'],
+    'half-dome': ['jpg', 'jpg', 'jpg'],
+    'deadmans-cove': ['jpg', 'jpg', 'png'],
+    'heather-lake': ['jpg', 'jpg', 'jpg'],
+    'finlayson': ['png', 'png', 'jpg'],
+    'talapus-olallie': ['png', 'png', 'jpg'],
+    'colchuck': ['jpg', 'jpg', 'jpg'],
+    'snow-lake': ['jpg', 'png', 'jpg'],
+    'poo-poo-point': ['png', 'png', 'jpg'],
+    'wallace-falls': ['jpg', 'jpg', 'jpg'],
+    'lake-22': ['jpg', 'jpg', 'jpg'],
+    'crater-lake': ['jpg', 'jpg', 'jpg'],
+    'montserrat': ['png', 'png', 'png'],
+    'rattlesnake': ['png', 'png', 'png'],
+    'enchantments': ['jpg', 'jpg', 'jpg'],
+    'heybrook': ['png', 'png', 'png'],
+    'mailbox': ['png', 'png', 'jpeg'],
+    'mount-si': ['png', 'png', 'png'],
+    'mount-adams': ['jpg', 'jpg', 'png']
+  };
+
+  hikes = this.buildHikes();
+
+  buildHikes() {
+    const raw = [
+      {num:1,id:'royal-lake',name:'Upper Dungeness / Royal Lake',loc:'Olympic National Park, WA',dates:'Jul 18–19, 2020',miles:20,elev:5100,terrain:'Old-growth & alpine',lat:47.85,lng:-123.13,year:2020,shape:'climb',note:'Two days into the Olympics to a quiet lake.'},
+      {num:2,id:'grand-canyon',name:'Grand Canyon',loc:'Grand Canyon National Park, AZ',dates:'Apr 4–5, 2021',miles:8,elev:7000,terrain:'Desert canyon',lat:36.06,lng:-112.14,year:2021,shape:'canyon',note:'Down into the canyon and back up — a different planet.'},
+      {num:3,id:'rainier',name:'Mount Rainier',loc:'Mount Rainier National Park, WA',dates:'Jul 9–12, 2021',miles:20,elev:6800,terrain:'Subalpine volcano',lat:46.79,lng:-121.74,year:2021,shape:'summit',note:'Wildflowers, glaciers, and the mountain that owns the skyline.'},
+      {num:4,id:'spade-lake',name:'Spade Lake',loc:'Henry M. Jackson Wilderness, WA',dates:'Jul 8–9, 2022',miles:28,elev:5200,terrain:'Alpine lake',lat:47.53,lng:-121.10,year:2022,shape:'climb',note:'A long haul to a cold alpine lake.'},
+      {num:5,id:'half-dome',name:'Half Dome',loc:'Yosemite National Park, CA',dates:'Jun 21, 2023',miles:16,elev:8839,terrain:'Granite dome',lat:37.746,lng:-119.533,year:2023,shape:'summit',note:'Up the cables to the top of the world.'},
+      {num:6,id:'deadmans-cove',name:"Dead Man's Cove",loc:'Cape Disappointment, WA',dates:'Jul 28, 2023 · Jul 13, 2024',miles:1,elev:60,terrain:'Coastal cove',lat:46.28,lng:-124.06,year:2023,shape:'gentle',note:'Tide pools and a hidden cove at the edge of the map.'},
+      {num:7,id:'heather-lake',name:'Heather Lake',loc:'Mt. Baker–Snoqualmie NF, WA',dates:'Sep 10, 2023',miles:5,elev:2400,terrain:'Forest lake',lat:48.03,lng:-121.78,year:2023,shape:'climb',note:'A quick forest lake under Pilchuck.'},
+      {num:8,id:'finlayson',name:'Mount Finlayson',loc:'Victoria, British Columbia',dates:'Mar 19, 2024',miles:3.7,elev:1375,terrain:'Coastal bluff',lat:48.48,lng:-123.55,year:2024,shape:'summit',note:'A little summit with a big water view over Victoria.'},
+      {num:9,id:'talapus-olallie',name:'Talapus / Olallie Lake',loc:'Snoqualmie Pass, WA',dates:'Jun 22, 2024',miles:6.2,elev:3800,terrain:'Forest lakes',lat:47.40,lng:-121.52,year:2024,shape:'rolling',note:'Two lakes, one easy forest morning.'},
+      {num:10,id:'colchuck',name:'Colchuck Lake',loc:'Alpine Lakes Wilderness, WA',dates:'Jun 30, 2024',miles:14,elev:5570,terrain:'Glacier-blue alpine',lat:47.48,lng:-120.83,year:2024,shape:'climb',note:'Glacier-blue water under Dragontail.'},
+      {num:11,id:'snow-lake',name:'Snow Lake',loc:'Snoqualmie Pass, WA',dates:'Jul 23, 2024',miles:7,elev:4400,terrain:'Alpine basin',lat:47.445,lng:-121.47,year:2024,shape:'climb',note:'A granite basin just above the pass.'},
+      {num:12,id:'poo-poo-point',name:'Poo Poo Point',loc:'Issaquah, WA',dates:'Jan 27, 2025',miles:3.8,elev:1800,terrain:'Ridge launch',lat:47.49,lng:-122.02,year:2025,shape:'climb',note:'Up to the paraglider launch for the valley view.'},
+      {num:13,id:'wallace-falls',name:'Wallace Falls',loc:'Gold Bar, WA',dates:'Jul 12, 2025',miles:5.6,elev:1500,terrain:'Waterfall forest',lat:47.87,lng:-121.68,year:2025,shape:'climb',note:'Three tiers of waterfall through the woods.'},
+      {num:14,id:'lake-22',name:'Lake 22',loc:'Mt. Baker–Snoqualmie NF, WA',dates:'Jul 17, 2025',miles:6,elev:2400,terrain:'Cirque lake',lat:48.07,lng:-121.75,year:2025,shape:'climb',note:'Old-growth to a cirque lake under the wall.'},
+      {num:15,id:'crater-lake',name:'Crater Lake',loc:'Crater Lake National Park, OR',dates:'Sep 17, 2025',miles:3.7,elev:1000,terrain:'Caldera rim',lat:42.94,lng:-122.11,year:2025,shape:'climb',note:'The bluest water in the state, seen from the rim.'},
+      {num:16,id:'montserrat',name:'Montserrat',loc:'Near Barcelona, Spain',dates:'Apr 1, 2026',miles:2.5,elev:4055,terrain:'Monastery massif',lat:41.59,lng:1.84,year:2026,shape:'summit',note:'A jagged massif above the monastery near Barcelona.'},
+      {num:17,id:'rattlesnake',name:'Rattlesnake Ledge',loc:'North Bend, WA',dates:'May 28, 2026',miles:4.5,elev:2078,terrain:'Cliff viewpoint',lat:47.43,lng:-121.77,year:2026,shape:'climb',note:'Short, steep, and all view at the ledge.'},
+      {num:18,id:'enchantments',name:'The Enchantments',loc:'Alpine Lakes Wilderness, WA',dates:'Jun 10–12, 2026',miles:31,elev:7800,terrain:'Alpine granite',lat:47.48,lng:-120.78,year:2026,shape:'summit',note:'Three days through the granite heart of the Cascades.'},
+      {num:19,id:'heybrook',name:'Heybrook Lookout',loc:'Index, WA',dates:'Jun 16, 2026',miles:2.5,elev:1700,terrain:'Fire lookout',lat:47.80,lng:-121.55,year:2026,shape:'climb',note:'Up to the lookout tower over the valley.'},
+      {num:20,id:'mailbox',name:'Mailbox Peak (Old Trail)',loc:'North Bend, WA',dates:'Jun 23, 2026',miles:5.4,elev:4841,terrain:'Brutal grade',lat:47.47,lng:-121.67,year:2026,shape:'summit',note:'The most elevation gain in the least patience.'},
+      {num:21,id:'mount-si',name:'Mount Si (Old Trail)',loc:'North Bend, WA',dates:'Jul 2, 2026',miles:7.4,elev:4167,terrain:'Forested grind',lat:47.4847,lng:-121.7276,year:2026,shape:'summit',note:'The old classic grind up to the haystack.'},
+      {num:22,id:'mount-adams',name:'Mount Adams Summit',loc:'Gifford Pinchot National Forest, WA',dates:'Jul 7, 2026',miles:12,elev:12276,terrain:'Glacier volcano',lat:46.2044,lng:-121.4917,year:2026,shape:'summit',note:'A long glaciated slog to the second-highest point in the state.'}
+    ];
+    return raw.map((h, i) => {
+      const big = this.prof(h.shape, 480, 122);
+      const exts = this.PHOTO_EXT[h.id] || ['jpg', 'jpg', 'jpg'];
+      return {
+        ...h,
+        side: i % 2 ? 'r' : 'l',
+        coords: Math.abs(h.lat).toFixed(2) + '°' + (h.lat >= 0 ? 'N' : 'S') + '  ' + Math.abs(h.lng).toFixed(2) + '°' + (h.lng >= 0 ? 'E' : 'W'),
+        milesLabel: h.miles + ' mi',
+        elevLabel: h.elev.toLocaleString() + ' ft',
+        profileMini: this.prof(h.shape, 120, 30),
+        profileBig: big,
+        profileArea: big + ' 476,124 4,124',
+        photos: exts.map((ext, i) => 'assets/hikes/' + h.id + '-' + (i + 1) + '.' + ext)
+      };
+    });
+  }
+
+  componentDidMount() { setTimeout(() => this.setupReveal(), 40); }
+
+  componentWillUnmount() {
+    if (this._io) this._io.disconnect();
+    if (this._map) { this._map.remove(); this._map = null; }
+  }
+
+  setupReveal() {
+    const root = this.rootRef.current;
+    if (!root) return;
+    const cards = root.querySelectorAll('[data-reveal]');
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { cards.forEach(c => { c.style.opacity = 1; c.style.transform = 'none'; }); return; }
+    if (this._io) this._io.disconnect();
+    this._io = new IntersectionObserver((ents) => {
+      ents.forEach(e => {
+        if (e.isIntersecting) { e.target.style.opacity = 1; e.target.style.transform = 'none'; this._io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    cards.forEach(c => this._io.observe(c));
+  }
+
+  initMap() {
+    const root = this.rootRef.current;
+    if (!root) return;
+    if (this._map) { setTimeout(() => this._map.invalidateSize(), 60); return; }
+    const el = root.querySelector('#hikemap');
+    if (!window.L || !el) { this._tries = (this._tries || 0) + 1; if (this._tries < 80) setTimeout(() => this.initMap(), 130); return; }
+    this._tries = 0;
+    const map = L.map(el, { scrollWheelZoom: true, zoomControl: true, attributionControl: true }).setView([46.4, -121.2], 6);
+    L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+      maxZoom: 17,
+      attribution: 'Map data: © OpenStreetMap contributors, SRTM · style: © OpenTopoMap (CC-BY-SA)'
+    }).addTo(map);
+    this.hikes.forEach(h => {
+      const icon = L.divIcon({
+        className: '',
+        html: '<div class="hpin" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 36% 30%,#f6ecd2,#e4d3ad);border:2px solid #9c3b27;box-shadow:0 2px 6px rgba(50,30,12,.5);font-family:JetBrains Mono,monospace;font-size:13px;font-weight:700;color:#3b2d1a;">' + h.num + '</div>',
+        iconSize: [34, 34], iconAnchor: [17, 17]
+      });
+      L.marker([h.lat, h.lng], { icon }).addTo(map).on('click', () => this.open(h));
+    });
+    this._map = map;
+    setTimeout(() => map.invalidateSize(), 120);
+  }
+
+  setView(v) {
+    this.setState({ view: v }, () => {
+      if (v === 'map') setTimeout(() => this.initMap(), 60);
+      else setTimeout(() => this.setupReveal(), 60);
+    });
+  }
+  PHOTO_POSITION = {
+    'heather-lake-1': 'center bottom'
+  };
+
+  photoBoxStyle(url) {
+    let position = 'center';
+    if (url) {
+      const key = url.split('/').pop().replace(/\.[^.]+$/, '');
+      if (this.PHOTO_POSITION[key]) position = this.PHOTO_POSITION[key];
+    }
+    const base = 'width:100%;height:178px;border-radius:4px;border:1px solid #cdba90;background-color:#e9dcc0;background-size:cover;background-position:' + position + ';';
+    return url ? base + "background-image:url('" + url + "');" : base;
+  }
+
+  open(h) { this.setState({ selected: h }); }
+  close() { this.setState({ selected: null }); }
+
+  renderVals() {
+    const withOpen = this.hikes.map(h => ({ ...h, open: () => this.open(h) }));
+    const years = [...new Set(this.hikes.map(h => h.year))].sort();
+    const timelineGroups = years.map(y => {
+      const hs = withOpen.filter(h => h.year === y);
+      return { year: y, yearLabel: hs.length + (hs.length === 1 ? ' trail' : ' trails'), hikes: hs };
+    });
+    const totalMiles = Math.round(this.hikes.reduce((s, h) => s + h.miles, 0) / 10) * 10;
+    const isTimeline = this.state.view === 'timeline';
+    const sel = this.state.selected;
+    return {
+      rootRef: this.rootRef,
+      isTimeline, isMap: this.state.view === 'map',
+      timelineGroups, count: this.hikes.length, totalMiles,
+      selected: sel, hasSelected: !!sel,
+      photo1Style: this.photoBoxStyle(sel && sel.photos && sel.photos[0]),
+      photo2Style: this.photoBoxStyle(sel && sel.photos && sel.photos[1]),
+      photo3Style: this.photoBoxStyle(sel && sel.photos && sel.photos[2]),
+      setTimeline: () => this.setView('timeline'),
+      setMap: () => this.setView('map'),
+      close: () => this.close(),
+      tlBg: isTimeline ? '#9c3b27' : 'transparent',
+      tlColor: isTimeline ? '#f3e7cc' : '#9c3b27',
+      mapBg: !isTimeline ? '#9c3b27' : 'transparent',
+      mapColor: !isTimeline ? '#f3e7cc' : '#9c3b27',
+      viewHint: isTimeline ? 'a route through the years' : 'plotted at real coordinates'
+    };
+  }
+}
+</script>
+</body>
+</html>
